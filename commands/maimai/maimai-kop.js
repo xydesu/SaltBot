@@ -195,8 +195,8 @@ async function generateRankingImage(data, serverChoice = 'jp') {
         totalHeight += isTopThree ? topBlockHeight : normalBlockHeight;
         totalHeight += blockMargin;
 
-        // 計算資格線高度
-        if (serverChoice === 'jp' && (allPlayers[i].rank === 7 || allPlayers[i].rank === 15)) {
+        // 計算資格線高度（日服取消 LCQ，改取前 8 名；國際版取前 2 名）
+        if (serverChoice === 'jp' && allPlayers[i].rank === 8) {
             totalHeight += 60;
         } else if (serverChoice === 'intl' && allPlayers[i].rank === 2) {
             totalHeight += 60;
@@ -276,80 +276,60 @@ async function generateRankingImage(data, serverChoice = 'jp') {
         await drawMaimaiStyleRow(ctx, player, currentY, containerWidth, blockHeight, isTopThree);
         currentY += blockHeight;
 
-        // 日本版第 7 名：全国決勝大会資格線
-        if (serverChoice === 'jp' && player.rank === 7) {
-            currentY += 15;
-            currentY += 14.4;
-            ctx.save();
-            ctx.fillStyle = 'white';
-            ctx.font = 'bold 12px "SEGAMaruGothic", Meiryo, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('ここまでの方は全国決勝大会に出場する権利が与えられます。', containerX + containerWidth - 15, currentY);
-            currentY += 14.4;
-
-            if (lineImage) {
-                const lineWidth = 450;
-                const lineHeight = lineImage.height * (lineWidth / lineImage.width);
-                ctx.drawImage(lineImage, containerX + 10, currentY, lineWidth - containerX - 10, lineHeight);
-                currentY += lineHeight + 10;
-            } else {
-                ctx.fillStyle = '#ddd';
-                ctx.fillRect(containerX + 15, currentY, containerWidth - 30, 2);
-                currentY += 15;
-            }
-            ctx.restore();
+        // 日本版第 8 名：全国決勝大会資格線（取消 LCQ，取前 8 名）
+        if (serverChoice === 'jp' && player.rank === 8) {
+            currentY = drawQualifyingLine(
+                ctx,
+                ['ここまでの方は全国決勝大会に出場する権利が与えられます。'],
+                currentY,
+                containerX,
+                containerWidth,
+                lineImage
+            );
         } else if (serverChoice === 'intl' && player.rank === 2) {
             // 國際版第 2 名：國際決賽資格線
-            currentY += 15;
-            currentY += 14.4;
-            ctx.save();
-            ctx.fillStyle = 'white';
-            ctx.font = 'bold 12px "SEGAMaruGothic", Meiryo, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('Players up to here, will have the rights to join the International Ver.', containerX + containerWidth - 15, currentY);
-            currentY += 14.4;
-            ctx.fillText('Final in Japan.', containerX + containerWidth - 15, currentY);
-            currentY += 14.4;
-
-            if (lineImage) {
-                const lineWidth = 450;
-                const lineHeight = lineImage.height * (lineWidth / lineImage.width);
-                ctx.drawImage(lineImage, containerX + 10, currentY, lineWidth - containerX - 10, lineHeight);
-                currentY += lineHeight + 10;
-            } else {
-                ctx.fillStyle = '#ddd';
-                ctx.fillRect(containerX + 15, currentY, containerWidth - 30, 2);
-                currentY += 15;
-            }
-            ctx.restore();
-        }
-
-        // 日本版第 15 名：LCQ 最終預選資格線
-        if (serverChoice === 'jp' && player.rank === 15) {
-            currentY += 15;
-            currentY += 14.4;
-            ctx.save();
-            ctx.fillStyle = 'white';
-            ctx.font = 'bold 12px "SEGAMaruGothic", Meiryo, sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('ここまでの方はLCQ（最終予選）に出場する権利が与えられます。', containerX + containerWidth - 15, currentY);
-            currentY += 14.4;
-
-            if (lineImage) {
-                const lineWidth = 450;
-                const lineHeight = lineImage.height * (lineWidth / lineImage.width);
-                ctx.drawImage(lineImage, containerX + 10, currentY, lineWidth - containerX - 10, lineHeight);
-                currentY += lineHeight + 10;
-            } else {
-                ctx.fillStyle = '#ddd';
-                ctx.fillRect(containerX + 15, currentY, containerWidth - 30, 2);
-                currentY += 15;
-            }
-            ctx.restore();
+            currentY = drawQualifyingLine(
+                ctx,
+                [
+                    'Players up to here, will have the rights to join the International Ver.',
+                    'Final in Japan.'
+                ],
+                currentY,
+                containerX,
+                containerWidth,
+                lineImage
+            );
         }
     }
 
     return canvas.toBuffer('image/png');
+}
+
+// 繪製晉級資格說明文字與分隔線
+function drawQualifyingLine(ctx, lines, currentY, containerX, containerWidth, lineImage) {
+    currentY += 15;
+    currentY += 14.4;
+    ctx.save();
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 12px "SEGAMaruGothic", Meiryo, sans-serif';
+    ctx.textAlign = 'right';
+    for (const line of lines) {
+        ctx.fillText(line, containerX + containerWidth - 15, currentY);
+        currentY += 14.4;
+    }
+
+    if (lineImage) {
+        const lineWidth = 450;
+        const lineHeight = lineImage.height * (lineWidth / lineImage.width);
+        ctx.drawImage(lineImage, containerX + 10, currentY, lineWidth - containerX - 10, lineHeight);
+        currentY += lineHeight + 10;
+    } else {
+        ctx.fillStyle = '#ddd';
+        ctx.fillRect(containerX + 15, currentY, containerWidth - 30, 2);
+        currentY += 15;
+    }
+    ctx.restore();
+    return currentY;
 }
 
 // 繪製單一排行榜項目列
